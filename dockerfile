@@ -7,15 +7,14 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Генерация gRPC-стабов
+# ВОЗВРАЩАЕМ ГЕНЕРАЦИЮ: заходим в папку proto, чтобы файлы легли ровно куда надо
 RUN mkdir -p src/grpc/generated \
+ && cd proto \
  && python -m grpc_tools.protoc -I. \
-      --python_out=src/grpc/generated \
-      --grpc_python_out=src/grpc/generated \
-      proto/anonymizer.proto \
+      --python_out=../src/grpc/generated \
+      --grpc_python_out=../src/grpc/generated \
+      anonymizer.proto \
+ && cd .. \
  && sed -i 's/^import anonymizer_pb2/from . import anonymizer_pb2/' \
       src/grpc/generated/anonymizer_pb2_grpc.py \
  && touch src/grpc/generated/__init__.py
-
-EXPOSE 8000 50051
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]

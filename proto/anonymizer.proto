@@ -1,0 +1,37 @@
+syntax = "proto3";
+package anonymizer.v1;
+
+service Anonymizer {
+  rpc Anonymize(AnonymizeRequest) returns (AnonymizeResponse);
+  rpc Health(Empty) returns (HealthReply);
+}
+
+message AnonymizeRequest {
+  string text = 1;
+  repeated string rule_names = 2;
+  bool use_cache = 3;
+}
+
+message Detection {
+  int64 rule_id = 1;
+  string rule_name = 2;
+  string type = 3;
+  int32 start = 4;
+  int32 end = 5;
+  string original = 6;
+  string masked = 7;
+  double confidence = 8;
+}
+
+message AnonymizeResponse {
+  string original_text = 1;
+  string anonymized_text = 2;
+  repeated Detection detections = 3;
+  int32 detections_count = 4;
+  int32 rules_applied = 5;
+  bool cached = 6;
+  int32 processing_ms = 7;
+}
+
+message Empty {}
+message HealthReply { string status = 1; }
