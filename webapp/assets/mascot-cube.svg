@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" role="img" aria-labelledby="mascotCubeTitle">
+  <title id="mascotCubeTitle">Маскот-кубик с экраном вместо лица</title>
+
+  <!-- антенна -->
+  <path d="M140 76V42" stroke="#0077FF" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="140" cy="32" r="12" fill="#FFC93C"/>
+
+  <!-- уши -->
+  <rect x="40" y="120" width="20" height="48" rx="10" fill="#0060CC"/>
+  <rect x="220" y="120" width="20" height="48" rx="10" fill="#0060CC"/>
+
+  <!-- голова -->
+  <rect x="62" y="74" width="156" height="140" rx="36" fill="#0077FF"/>
+
+  <!-- экран -->
+  <rect x="88" y="98" width="104" height="78" rx="20" fill="#FFFFFF"/>
+
+  <!-- глаза и улыбка -->
+  <rect x="107" y="119" width="14" height="28" rx="7" fill="#0077FF"/>
+  <rect x="159" y="119" width="14" height="28" rx="7" fill="#0077FF"/>
+  <path d="M122 153c10 11 26 11 36 0" stroke="#0077FF" stroke-width="7" fill="none" stroke-linecap="round"/>
+
+  <!-- подставка -->
+  <rect x="96" y="214" width="88" height="14" rx="7" fill="#0060CC"/>
+  <circle cx="140" cy="242" r="10" fill="#FFC93C"/>
+</svg>
