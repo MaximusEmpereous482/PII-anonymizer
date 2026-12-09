@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PII Anonymizer — визуализация сервиса</title>
+  <meta name="description" content="Интерактивная визуализация сервиса анонимизации персональных данных: правила, валидаторы, приоритеты и стратегии маскирования.">
+  <link rel="icon" href="assets/mascot-cube.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#overview" aria-label="PII Anonymizer — на главную">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M3 12c2.5-3.6 5.5-5.4 9-5.4S18.5 8.4 21 12c-2.5 3.6-5.5 5.4-9 5.4S5.5 15.6 3 12Z"
+                stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="12" cy="12" r="2.4" fill="#fff"/>
+        </svg>
+      </span>
+      <span class="brand-text">PII Anonymizer</span>
+      <span class="brand-tag">visual</span>
+    </a>
+
+    <nav class="nav" aria-label="Разделы">
+      <a class="nav-link" href="#pipeline">Пайплайн</a>
+      <a class="nav-link" href="#demo">Демо</a>
+      <a class="nav-link" href="#architecture">Архитектура</a>
+      <a class="nav-link" href="#rules">Правила</a>
+      <a class="nav-link" href="#api">API</a>
+      <a class="nav-link" href="#notes">Заметки</a>
+    </nav>
+
+    <a class="btn btn-primary btn-sm" href="#demo">Попробовать</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= HERO ================= -->
+  <section id="overview" class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="chip"><span class="dot"></span> Визуализация · ветка feat/web-visualization</span>
+        <h1 style="margin-top:16px">Анонимизация ПДн<br><span class="accent">по шагам</span></h1>
+        <p class="lead">
+          Интерактивный разбор сервиса <strong>PII-anonymizer</strong>: правила из PostgreSQL,
+          regex-детекция, валидаторы контрольных сумм, разрешение конфликтов по приоритету
+          и одиннадцать стратегий маскирования. Всё, что обычно спрятано в коде, — на одном экране.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#demo">Попробовать демо</a>
+          <a class="btn btn-ghost" href="#pipeline">Разобрать пайплайн</a>
+        </div>
+
+        <div class="hero-stats">
+          <div class="stat"><b>8</b><span>правил в БД</span></div>
+          <div class="stat"><b>6</b><span>валидаторов</span></div>
+          <div class="stat"><b>11</b><span>стратегий масок</span></div>
+          <div class="stat"><b>2</b><span>транспорта · REST + gRPC</span></div>        </div>
+      </div>
+
+      <div class="hero-art">
+        <span class="blob blob-1" aria-hidden="true"></span>
+        <span class="blob blob-2" aria-hidden="true"></span>
+        <img class="mascot-dog" src="assets/mascot-dog.svg" alt="Маскот-щенок в маске держит карточку с замаскированными данными">
+        <div class="float-card before">
+          <small>Было</small>
+          <code>Иван Петров</code>
+          <code>4111 1111 1111 1111</code>
+        </div>
+        <div class="float-card after">
+          <small>Стало</small>
+          <code>Александр Иванов</code>
+          <code>**** **** **** 1111</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PIPELINE ================= -->
+  <section id="pipeline" class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Пайплайн</span>
+        <h2>Пять шагов от текста к маске</h2>
+        <p class="lead">Один синхронный вызов проходит через правила, проверки и разрешение конфликтов. Всё считается в памяти процесса — база нужна только чтобы достать правила и записать журнал.</p>
+      </div>
+
+      <div class="pipeline">
+        <article class="step reveal">
+          <div class="step-num">1</div>
+          <h3>Запрос</h3>
+          <p><code>POST /api/v1/anonymize</code> с ключом <code>X-API-Key</code>. Текст до 1 МБ, можно ограничить набор правил.</p>
+        </article>
+        <article class="step reveal">
+          <div class="step-num">2</div>
+          <h3>Правила</h3>
+          <p>Включённые правила читаются из таблицы <code>rules</code> и сортируются по <code>priority</code> — меньше число, выше приоритет.</p>
+        </article>
+        <article class="step reveal">
+          <div class="step-num">3</div>
+          <h3>Детекция</h3>
+          <p>Regex находит кандидатов. Дальше — валидаторы (Луна, ИНН, СНИЛС) и контекст ±50 символов вокруг совпадения.</p>
+        </article>
+        <article class="step reveal">
+          <div class="step-num">4</div>
+          <h3>Конфликты</h3>
+          <p>Кандидаты принимаются по порядку приоритета: всё, что пересекается с уже принятым, отбрасывается.</p>
+        </article>
+        <article class="step reveal">
+          <div class="step-num">5</div>
+          <h3>Маска</h3>
+          <p>Срабатывает стратегия правила — <code>EMAIL</code>, <code>PHONE</code>, <code>FAKE_NAME</code> и другие. Текст собирается заново по интервалам.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DEMO ================= -->
+  <section id="demo" class="section section-demo">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Демо</span>
+        <h2>Посмотрите на решение движка</h2>
+        <p class="lead">
+          Подсвеченные фрагменты — принятые детекции. Таблица показывает решения по каждой сущности,
+          а блок «почему» — кандидатов, которых отсеяли валидаторы, контекст или конфликт приоритетов.
+        </p>
+      </div>
+
+      <div class="demo-card reveal">
+        <div class="demo-grid">
+          <div class="demo-pane">
+            <div class="pane-head">
+              <span class="pane-title">Текст</span>
+              <span class="muted" style="font-size:12px">Ctrl + Enter — прогнать</span>
+            </div>
+            <label class="sr-only" for="demo-input" hidden>Текст для анонимизации</label>
+            <textarea id="demo-input" spellcheck="false" placeholder="Вставьте текст с персональными данными…"></textarea>
+
+            <div class="sample-chips" id="sample-chips">
+              <button class="sample-chip" data-sample="contract" type="button">Договор</button>
+              <button class="sample-chip" data-sample="medical" type="button">Медкарта</button>
+              <button class="sample-chip" data-sample="logs" type="button">Логи</button>
+              <button class="sample-chip" data-sample="clear" type="button">Очистить</button>
+            </div>
+
+            <div class="rule-chips" id="rule-chips" role="group" aria-label="Активные правила"></div>
+
+            <div class="demo-actions">
+              <button class="btn btn-primary btn-sm" id="demo-run" type="button">Анонимизировать</button>
+              <button class="btn btn-ghost btn-sm" id="demo-reset" type="button">Все правила</button>
+            </div>
+          </div>
+
+          <div class="demo-pane">
+            <div class="pane-head">
+              <span class="pane-title">Результат</span>
+              <span class="engine-badge" id="engine-badge" data-mode="offline">
+                <span class="dot"></span><span id="engine-label">JS-зеркало</span>
+              </span>
+              <button class="btn btn-ghost btn-sm" id="demo-copy" type="button">Копировать</button>
+            </div>
+            <div class="output-box" id="demo-output" aria-live="polite"></div>
+
+            <div class="metrics">
+              <span class="metric">Найдено<b id="m-found">0</b></span>
+              <span class="metric">Время<b id="m-time">0 мс</b></span>
+              <span class="metric">Правил<b id="m-rules">0</b></span>
+              <span class="metric">Режим<b id="m-mode">локально</b></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-bottom">
+          <div class="demo-block">
+            <h4 class="block-title">Найденные сущности <span class="count-badge" id="det-count">0</span></h4>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Тип</th>
+                    <th>Правило</th>
+                    <th>Найдено</th>
+                    <th>Маска</th>
+                  </tr>
+                </thead>
+                <tbody id="detections-body"></tbody>
+              </table>
+            </div>
+            <div class="empty-state" id="detections-empty" hidden>
+              Совпадений нет. Попробуйте пример «Договор» или включите больше правил.
+            </div>
+          </div>
+
+          <div class="demo-block">
+            <h4 class="block-title">Почему не всё замаскировано <span class="count-badge" id="trace-count">0</span></h4>
+            <ul class="trace-list" id="trace-list"></ul>
+            <div class="empty-state" id="trace-empty" hidden>
+              Все кандидаты прошли фильтры — отсеянных нет.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= АРХИТЕКТУРА ================= -->
+  <section id="architecture" class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Архитектура</span>
+        <h2>Один движок, два транспорта</h2>
+        <p class="lead">REST и gRPC вызывают одну и ту же функцию <code>anonymize_text()</code>. Кэш, статистика и журнал — общая инфраструктура. Нажмите на блок, чтобы увидеть детали.</p>
+      </div>
+
+      <div class="arch reveal">
+        <div class="arch-tier">
+          <div class="tier-label">Клиенты</div>
+          <div class="arch-row">
+            <button class="node" data-title="REST-клиент"
+                    data-desc="Сервисы и скрипты ходят в FastAPI по HTTP с заголовком X-API-Key. Синхронный ответ, батч до 1000 текстов или постановка в очередь.">
+              <strong><span class="node-ico">R</span> REST-клиент</strong>
+              <span>HTTP · JSON</span>
+            </button>
+            <button class="node" data-title="gRPC-клиент"
+                    data-desc="Внутренние сервисы используют protobuf-контракт Anonymizer/Anonymize. Меньше накладных расходов, строгая схема, тот же API-ключ в metadata.">
+              <strong><span class="node-ico">g</span> gRPC-клиент</strong>
+              <span>protobuf · :50051</span>
+            </button>
+            <button class="node" data-title="Веб-демо"
+                    data-desc="Эта страница. Без сервера считает зеркалом движка на JavaScript; при запущенном webapp/server.py — обращается к настоящему Python-движку.">
+              <strong><span class="node-ico">W</span> Веб-демо</strong>
+              <span>эта страница</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="arch-link" aria-hidden="true"></div>
+
+        <div class="arch-tier">
+          <div class="tier-label">Сервис</div>
+          <div class="arch-row">
+            <button class="node" data-title="FastAPI API"
+                    data-desc="src/main.py: lifespan поднимает БД и gRPC-сервер, роутер /api/v1 закрыт зависимостью require_api_key. Валидация входа — Pydantic-схемы.">
+              <strong><span class="node-ico">F</span> FastAPI API</strong>
+              <span>REST · :8000</span>
+            </button>
+            <button class="node" data-title="gRPC-сервер"
+                    data-desc="src/grpc: AnonymizerServicer повторяет логику REST, ApiKeyInterceptor проверяет x-api-key в metadata, включена server reflection.">
+              <strong><span class="node-ico">G</span> gRPC Anonymizer</strong>
+              <span>aioserver · :50051</span>
+            </button>
+            <button class="node" data-accent="true" data-title="Ядро движка"
+                    data-desc="src/core: engine.py обходит правила, validators.py считает контрольные суммы, context.py проверяет слова вокруг, masking.py применяет стратегию. Никаких зависимостей от БД и HTTP — чистые функции.">
+              <strong><span class="node-ico">⚙</span> Ядро движка</strong>
+              <span>regex → фильтры → маска</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="arch-link" aria-hidden="true"></div>
+
+        <div class="arch-tier">
+          <div class="tier-label">Хранилища</div>
+          <div class="arch-row">
+            <button class="node" data-title="PostgreSQL"
+                    data-desc="Таблицы rules, anonymize_records, async_tasks. Журнал хранит только длины текста и счётчики по типам — исходный текст туда не пишется.">
+              <strong><span class="node-ico">DB</span> PostgreSQL</strong>
+              <span>правила · журнал</span>
+            </button>
+            <button class="node" data-title="Redis"
+                    data-desc="Кэш результатов anon:cache:* с TTL 3600 секунд и счётчики stats:requests / stats:type:*. Ключ — SHA-256 от текста и подписи набора правил.">
+              <strong><span class="node-ico">⚡</span> Redis</strong>
+              <span>кэш · статистика</span>
+            </button>
+            <button class="node" data-title="RabbitMQ"
+                    data-desc="Очередь anonymize.tasks для асинхронного режима. Сообщение durable, воркер подтверждает его только после записи результата.">
+              <strong><span class="node-ico">Q</span> RabbitMQ</strong>
+              <span>anonymize.tasks</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="arch-link" aria-hidden="true"></div>
+
+        <div class="arch-tier">
+          <div class="tier-label">Фон</div>
+          <div class="arch-row">
+            <button class="node" data-title="Воркер очереди"
+                    data-desc="src/workers/tasks.py: prefetch 10, берёт задачу, прогоняет все тексты через то же ядро и пишет статус done/failed в async_tasks.">
+              <strong><span class="node-ico">W</span> Воркер</strong>
+              <span>python -m src.workers.tasks</span>
+            </button>
+            <button class="node" data-title="Кэш"
+                    data-desc="Сначала смотрится кэш по ключу SHA-256(подпись правил | текст). При изменении правил через API кэш инвалидируется целиком.">
+              <strong><span class="node-ico">↺</span> Кэш</strong>
+              <span>anon:cache:*</span>
+            </button>
+            <button class="node" data-title="Статистика"
+                    data-desc="Счётчики запросов, суммарной длительности и количества детекций по типам. Отдаются через GET /api/v1/stats вместе со средним временем обработки.">
+              <strong><span class="node-ico">Σ</span> Статистика</strong>
+              <span>stats:*</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-detail" id="arch-detail">
+        <h4>Схема сервиса</h4>
+        <p>Нажмите на любой блок — здесь появится описание того, что он делает и где лежит в проекте.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ПРАВИЛА ================= -->
+  <section id="rules" class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Правила</span>
+        <h2>Восемь правил и одиннадцать масок</h2>
+        <p class="lead">Правила лежат в PostgreSQL и меняются через API — перезапуск не нужен. Порядок в таблице — это порядок, в котором движок принимает решения.</p>
+      </div>
+
+      <div class="rules-layout">
+        <div class="table-wrap reveal">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th>Правило и паттерн</th>
+                <th>Приоритет</th>
+                <th>Маска</th>
+                <th>Валидатор</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="rule-cell">
+                  <span class="rule-name">email</span>
+                  <code class="rule-pattern" title="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}">[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}</code>
+                </td>
+                <td>10</td><td>EMAIL</td><td>—</td>
+              </tr>
+              <tr>
+                <td class="rule-cell">
+                  <span class="rule-name">phone_ru</span>
+                  <code class="rule-pattern" title="\+?\d[\d\s\-\(\)]{8,}\d">\+?\d[\d\s\-\(\)]{8,}\d</code>
+                </td>
+                <td>20</td><td>PHONE</td><td>phone_ru</td>
+              </tr>
+              <tr>
+                <td class="rule-cell">
+                  <span class="rule-name">passport_rf</span>
+                  <code class="rule-pattern" title="\b\d{4}\s?\d{6}\b">\b\d{4}\s?\d{6}\b</code>
+                </td>
+                <td>15</td><td>DIGITS_ONLY</td><td>passport_rf</td>
+              </tr>
+              <tr>
+                <td class="rule-cell">
+                  <span class="rule-name">snils</span>
+                  <code class="rule-pattern" title="\b\d{3}-\d{3}-\d{3}\s?\d{2}\b">\b\d{3}-\d{3}-\d{3}\s?\d{2}\b</code>
+                </td>
+                <td>15</td><td>KEEP_LAST_N · 2</td><td>snils</td>
+              </tr>
+              <tr>
+                <td class="rule-cell">
+                  <span class="rule-name">inn12</span>
+                  <code class="rule-pattern" title="\b\d{12}\b">\b\d{12}\b</code>
+                </td>
+                <td>12</td><td>KEEP_LAST_N · 4</td><td>inn12</td>
+              </tr>
+              <tr>
+                <td class="rule-cell">
+                  <span class="rule-name">inn10</span>
+                  <code class="rule-pattern" title="\b\d{10}\b">\b\d{10}\b</code>
+                </td>
+                <td>12</td><td>KEEP_LAST_N · 4</td><td>inn10</td>
+              </tr>
+              <tr>
+                <td class="rule-cell">
+                  <span class="rule-name">credit_card</span>
+                  <code class="rule-pattern" title="\b(?:\d[ -]?){13,19}\b">\b(?:\d[ -]?){13,19}\b</code>
+                </td>
+                <td>5</td><td>CREDIT_CARD</td><td>luhn</td>
+              </tr>
+              <tr>
+                <td class="rule-cell">
+                  <span class="rule-name">person_name_ru</span>
+                  <code class="rule-pattern" title="\b[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+\b">\b[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+\b</code>
+                </td>
+                <td>30</td><td>FAKE_NAME</td><td>контекст ±40</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <aside class="mascot-aside reveal">
+          <img src="assets/mascot-cat.svg" alt="Маскот-котёнок выглядывает из-за карточки">
+          <p>Карта с приоритетом 5 перебивает телефон с приоритетом 20: при пересечении побеждает меньшее число, а не более длинное совпадение.</p>
+        </aside>
+      </div>
+
+      <div class="gallery">
+        <article class="mask-card reveal">
+          <span class="mask-name">FULL</span>
+          <div class="mask-pair"><span class="before">Иван</span><span class="arrow">↓</span><span class="after">****</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">EMAIL</span>
+          <div class="mask-pair"><span class="before">ivan.petrov@example.com</span><span class="arrow">↓</span><span class="after">i**********@example.com</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">PHONE</span>
+          <div class="mask-pair"><span class="before">+7 (999) 123-45-67</span><span class="arrow">↓</span><span class="after">+7 (999) ***-**-67</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">INITIALS</span>
+          <div class="mask-pair"><span class="before">Иван Петров</span><span class="arrow">↓</span><span class="after">И. П.</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">KEEP_LAST_N</span>
+          <div class="mask-pair"><span class="before">7707083893</span><span class="arrow">↓</span><span class="after">******3893</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">DIGITS_ONLY</span>
+          <div class="mask-pair"><span class="before">4509 123456</span><span class="arrow">↓</span><span class="after">**** ******</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">CREDIT_CARD</span>
+          <div class="mask-pair"><span class="before">4111 1111 1111 1111</span><span class="arrow">↓</span><span class="after">**** **** **** 1111</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">HASH · salt</span>
+          <div class="mask-pair"><span class="before">Иван</span><span class="arrow">↓</span><span class="after">5669e9b0864ba72f</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">HMAC_TOKEN</span>
+          <div class="mask-pair"><span class="before">Иван</span><span class="arrow">↓</span><span class="after">TKN_e2293ea74ac70298</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">FAKE_NAME</span>
+          <div class="mask-pair"><span class="before">Иван Петров</span><span class="arrow">↓</span><span class="after">Александр Иванов</span></div>
+        </article>
+        <article class="mask-card reveal">
+          <span class="mask-name">FAKE_EMAIL</span>
+          <div class="mask-pair"><span class="before">ivan.petrov@example.com</span><span class="arrow">↓</span><span class="after">user_36a16385@example.com</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= API ================= -->
+  <section id="api" class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">API</span>
+        <h2>Весь сервис — десять маршрутов</h2>
+        <p class="lead">Ключ передаётся заголовком <code>X-API-Key</code>. По умолчанию в конфиге стоит <code>dev-key</code> — для продакшена его обязательно меняют через окружение.</p>
+      </div>
+
+      <div class="api-grid">
+        <div class="api-list reveal">
+          <div class="api-row"><span class="method">POST</span><div><div class="api-path">/api/v1/anonymize</div><div class="api-desc">Синхронная анонимизация одного текста</div></div></div>
+          <div class="api-row"><span class="method">POST</span><div><div class="api-path">/api/v1/anonymize/batch</div><div class="api-desc">До 1000 текстов, последовательно</div></div></div>
+          <div class="api-row"><span class="method">POST</span><div><div class="api-path">/api/v1/anonymize/async</div><div class="api-desc">Постановка задачи в RabbitMQ</div></div></div>
+          <div class="api-row"><span class="method get">GET</span><div><div class="api-path">/api/v1/anonymize/async/{task_id}</div><div class="api-desc">Статус и результат асинхронной задачи</div></div></div>
+          <div class="api-row"><span class="method get">GET</span><div><div class="api-path">/api/v1/rules</div><div class="api-desc">Список правил из PostgreSQL</div></div></div>
+          <div class="api-row"><span class="method">POST</span><div><div class="api-path">/api/v1/rules</div><div class="api-desc">Новое правило и сброс кэша</div></div></div>
+          <div class="api-row"><span class="method put">PUT</span><div><div class="api-path">/api/v1/rules/{rule_id}</div><div class="api-desc">Изменение правила</div></div></div>
+          <div class="api-row"><span class="method delete">DELETE</span><div><div class="api-path">/api/v1/rules/{rule_id}</div><div class="api-desc">Удаление правила</div></div></div>
+          <div class="api-row"><span class="method get">GET</span><div><div class="api-path">/api/v1/stats</div><div class="api-desc">Счётчики из Redis</div></div></div>
+          <div class="api-row"><span class="method get">GET</span><div><div class="api-path">/api/v1/healthz</div><div class="api-desc">Health-check (тоже под ключом)</div></div></div>
+        </div>
+
+        <div class="code-card reveal">
+          <div class="code-head">
+            <span>curl</span>
+            <button class="copy-btn" data-copy-target="curl-snippet" type="button">Копировать</button>
+          </div>
+          <pre id="curl-snippet"><span class="tok-key">curl</span> -X POST http://localhost:8000/api/v1/anonymize \
+  -H <span class="tok-str">"X-API-Key: dev-key"</span> \
+  -H <span class="tok-str">"Content-Type: application/json"</span> \
+  -d <span class="tok-str">'{
+    "text": "Клиент Иван Петров, карта 4111 1111 1111 1111",
+    "use_cache": false
+  }'</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ЗАМЕТКИ ================= -->
+  <section id="notes" class="section">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Заметки</span>
+        <h2>Что уже работает и на что смотреть</h2>
+        <p class="lead">Честный срез по коду: сильные места сервиса и места, где поведение движка может удивить.</p>
+      </div>
+
+      <div class="notes-grid">
+        <article class="note-card ok reveal">
+          <h3><span class="note-ico">✓</span> Уже работает</h3>
+          <ul>
+            <li>Восемь правил в БД и полный CRUD через API, инвалидация кэша при изменениях.</li>
+            <li>Шесть валидаторов: Луна, ИНН на 10 и 12 цифр, СНИЛС, паспорт РФ, формат телефона.</li>
+            <li>Одиннадцать стратегий маскирования, включая детерминированные псевдонимы.</li>
+            <li>REST и gRPC в одном процессе, общий журнал, кэш и статистика.</li>
+            <li>Асинхронный режим через RabbitMQ с durable-очередью и воркером.</li>
+            <li>Журнал в PostgreSQL хранит только длины и счётчики — без исходного текста.</li>
+          </ul>
+        </article>
+
+        <article class="note-card warn reveal">
+          <h3><span class="note-ico">!</span> На что смотреть</h3>
+          <ul>
+            <li>Детекция только регулярками: ФИО, адреса и организации за пределами шаблонов не ловятся.</li>
+            <li>Правило ФИО может склеить предыдущее слово — «Клиент Иван» вместо «Иван Петров», и контекст не сработает.</li>
+            <li>Паспорт проверяется лишь по длине: любой 10-значный номер, например заказ, маскируется как паспорт.</li>
+            <li>Кэш сохраняет ответ целиком вместе с <code>original_text</code> на час — исходные данные лежат в Redis.</li>
+            <li>Поле <code>min_confidence</code> есть в модели правила, но из БД не читается.</li>
+            <li>gRPC-стабы собраны protobuf 7.35 при пине <code>grpcio-tools==1.66</code> — проверьте версию protobuf в окружении.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <img class="footer-mascot" src="assets/mascot-dog.svg" alt="">
+    <div class="footer-text">
+      <strong>PII Anonymizer · визуализация</strong><br>
+      Отдельная ветка <code>feat/web-visualization</code>: добавлены только новые файлы в <code>webapp/</code>, исходный сервис не изменялся.
+    </div>
+    <div class="footer-right">
+      <span class="swatch"></span>
+      <span>#0077FF · VK style</span>
+    </div>
+  </div>
+</footer>
+
+<script src="js/engine.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>

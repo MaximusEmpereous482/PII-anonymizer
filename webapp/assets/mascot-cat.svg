@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 330" role="img" aria-labelledby="mascotCatTitle">
+  <title id="mascotCatTitle">Маскот-котёнок с синим ошейником</title>
+
+  <!-- хвост -->
+  <path d="M232 286c30-6 38-34 20-52" fill="none" stroke="#0077FF" stroke-width="16" stroke-linecap="round"/>
+
+  <!-- тело -->
+  <ellipse cx="150" cy="262" rx="62" ry="54" fill="#F7FAFF" stroke="#DCE8FA" stroke-width="3"/>
+
+  <!-- лапки -->
+  <ellipse cx="122" cy="306" rx="21" ry="13" fill="#F7FAFF" stroke="#DCE8FA" stroke-width="3"/>
+  <ellipse cx="178" cy="306" rx="21" ry="13" fill="#F7FAFF" stroke="#DCE8FA" stroke-width="3"/>
+
+  <!-- уши -->
+  <path d="M100 122l-14-50 48 22z" fill="#0077FF"/>
+  <path d="M200 122l14-50-48 22z" fill="#F7FAFF" stroke="#DCE8FA" stroke-width="3"/>
+
+  <!-- голова -->
+  <circle cx="150" cy="166" r="64" fill="#F7FAFF" stroke="#DCE8FA" stroke-width="3"/>
+
+  <!-- глаза -->
+  <ellipse cx="128" cy="160" rx="9" ry="11" fill="#0F1419"/>
+  <ellipse cx="172" cy="160" rx="9" ry="11" fill="#0F1419"/>
+  <circle cx="131" cy="156" r="3" fill="#FFFFFF"/>
+  <circle cx="175" cy="156" r="3" fill="#FFFFFF"/>
+
+  <!-- нос и улыбка -->
+  <path d="M150 174l-8 8h16z" fill="#FF6B9A"/>
+  <path d="M150 182c-4 8-12 10-18 6M150 182c4 8 12 10 18 6" stroke="#0F1419" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+
+  <!-- усы -->
+  <path d="M102 172h24M104 184h22M198 172h-24M196 184h-22" stroke="#B9CBE4" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- румянец -->
+  <circle cx="112" cy="182" r="9" fill="#FF6B9A" opacity=".3"/>
+  <circle cx="188" cy="182" r="9" fill="#FF6B9A" opacity=".3"/>
+
+  <!-- ошейник -->
+  <path d="M104 216c14 12 78 12 92 0l4 14c-16 14-84 14-100 0z" fill="#0077FF"/>
+  <circle cx="150" cy="232" r="8" fill="#FFC93C"/>
+</svg>
