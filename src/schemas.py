@@ -1,9 +1,11 @@
 from pydantic import BaseModel, Field
 
+
 class AnonymizeRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=1_000_000)
     rule_names: list[str] | None = None
     use_cache: bool = True
+
 
 class AnonymizeResponse(BaseModel):
     request_id: str
@@ -15,21 +17,26 @@ class AnonymizeResponse(BaseModel):
     cached: bool
     processing_ms: int
 
+
 class BatchRequest(BaseModel):
     texts: list[str] = Field(..., min_length=1, max_length=1000)
+
 
 class BatchResponse(BaseModel):
     results: list[AnonymizeResponse]
 
+
 class AsyncSubmitResponse(BaseModel):
     task_id: str
     status: str
+
 
 class AsyncStatusResponse(BaseModel):
     task_id: str
     status: str
     result: dict | None = None
     error: str | None = None
+
 
 class RuleIn(BaseModel):
     name: str
@@ -44,6 +51,7 @@ class RuleIn(BaseModel):
     context_required: list[str] | None = None
     context_forbidden: list[str] | None = None
     context_window: int = 50
+
 
 class RuleOut(RuleIn):
     id: int

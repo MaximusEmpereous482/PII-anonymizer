@@ -6,6 +6,7 @@ from src.db.session import init_db
 from src.api.routes import router
 from src.grpc.server import serve as serve_grpc
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
